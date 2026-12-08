@@ -50,6 +50,71 @@ void UStevesBPL::UpdateStreaming(float DeltaTime, bool bBlockUntilDone)
 	}
 }
 
+bool UStevesBPL::IsStreamingCompleteForMaterial(UMaterialInterface* M)
+{
+	if (IsValid(M))
+	{
+		TArray<UTexture*> Textures;
+		M->GetUsedTextures(Textures, EMaterialQualityLevel::Num, false, ERHIFeatureLevel::Num, false);
+			
+		for (const auto T : Textures)
+		{
+			if (T->HasPendingInitOrStreaming(true))
+			{
+				return false;
+			}
+		}
+	}
+	
+	return true;
+}
+
+bool UStevesBPL::IsStreamingCompleteForPrimitive(UPrimitiveComponent* Primitive)
+{
+	if (IsValid(Primitive))
+	{
+		TArray<UMaterialInterface*> Materials;
+		Primitive->GetUsedMaterials(Materials);
+		
+		for (const auto M : Materials)
+		{
+			if (!IsStreamingCompleteForMaterial(M))
+			{
+				return false;
+			}
+		}
+	}
+	return true;
+}
+
+void UStevesBPL::ForceStreamingForMaterial(UMaterialInterface* M, float Seconds)
+{
+	if (IsValid(M))
+	{
+		TArray<UTexture*> Textures;
+		M->GetUsedTextures(Textures, EMaterialQualityLevel::Num, false, ERHIFeatureLevel::Num, false);
+			
+		for (const auto T : Textures)
+		{
+			T->SetForceMipLevelsToBeResident(Seconds);
+		}
+	}
+}
+
+void UStevesBPL::ForceStreamingForPrimitive(UPrimitiveComponent* Primitive, float Seconds)
+{
+	if (IsValid(Primitive))
+	{
+		TArray<UMaterialInterface*> Materials;
+		Primitive->GetUsedMaterials(Materials);
+		
+		for (const auto M : Materials)
+		{
+			ForceStreamingForMaterial(M, Seconds);
+		}
+	}
+}
+
 float UStevesBPL::GetPerceivedLuminance(const FLinearColor& InColour)
 {
 	// ITU BT.709

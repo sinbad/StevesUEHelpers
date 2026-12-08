@@ -107,6 +107,37 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category="StevesUEHelpers|Streaming")
 	static void UpdateStreaming(float DeltaTime, bool bBlockUntilDone = false);
+	
+	/**
+	 * Return whether texture streaming is complete for the given material
+	 * @param Mat The material to test
+	 */
+	UFUNCTION(BlueprintCallable, Category="StevesUEHelpers|Streaming")
+	static bool IsStreamingCompleteForMaterial(UMaterialInterface* Mat);
+
+	/**
+	 * Return whether texture streaming is complete for the given primitive
+	 * @param Primitive The primitive to test
+	 */
+	UFUNCTION(BlueprintCallable, Category="StevesUEHelpers|Streaming")
+	static bool IsStreamingCompleteForPrimitive(UPrimitiveComponent* Primitive);
+	
+	/**
+	 * Forces streaming of the top-level mips for a material
+	 * @param Mat The material
+	 * @param Seconds The number of seconds that the best mips should be kept loaded
+	 */
+	UFUNCTION(BlueprintCallable, Category="StevesUEHelpers|Streaming")
+	static void ForceStreamingForMaterial(UMaterialInterface* Mat, float Seconds = 2);
+
+	/**
+	 * Forces streaming of the top-level mips for a primitive
+	 * @param Primitive The primitive
+	 * @param Seconds The number of seconds that the best mips should be kept loaded
+	 * @return 
+	 */
+	UFUNCTION(BlueprintCallable, Category="StevesUEHelpers|Streaming")
+	static void ForceStreamingForPrimitive(UPrimitiveComponent* Primitive, float Seconds = 2);
 
 	/// Calculate the perceived luminance of a colour using ITU BT.709 standard
 	UFUNCTION(BlueprintCallable, Category="StevesUEHelpers|Colour")
