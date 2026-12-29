@@ -226,11 +226,14 @@ bool UInputImage::IsTickable() const
 
 void UInputImage::Tick(float DeltaTime)
 {
-    DelayUpdate -= DeltaTime;
-    if (DelayUpdate <= 0)
-    {
-        UpdateImage();
-    }
+	if (IsValid(this) && IsValid(GetOuter()))
+	{
+		DelayUpdate -= DeltaTime;
+		if (DelayUpdate <= 0)
+		{
+			UpdateImage();
+		}
+	}
 }
 
 TStatId UInputImage::GetStatId() const
