@@ -228,14 +228,13 @@ void UInputImage::SetFromInputActionMapping(const FName& InMappingName)
 
 void UInputImage::OnSlatePaint()
 {
-	if (IsValid(this) && IsValid(GetOuter()))
+	if (IsValid(this) && IsValid(GetOwningPlayer()))
 	{
-		// Assume paint at 60hz for the sake of argument
-		const float DeltaTime = UGameplayStatics::GetWorldDeltaSeconds(GetOwningPlayer());
 		if (bIsDirty)
 		{
 			if (DelayUpdate > 0)
 			{
+				const float DeltaTime = UGameplayStatics::GetWorldDeltaSeconds(GetOwningPlayer());
 				DelayUpdate -= DeltaTime;
 				if (DelayUpdate <= 0)
 				{
