@@ -15,7 +15,7 @@
 /// A special widget containing an image which populates itself based on an input action / axis and can dynamically
 /// change based on the active input method.
 UCLASS()
-class STEVESUEHELPERS_API UInputImage : public UImage, public FTickableGameObject
+class STEVESUEHELPERS_API UInputImage : public UImage
 {
     GENERATED_BODY()
 
@@ -109,9 +109,9 @@ public:
 
     /// If BindingType is Action/Axis, get the name of the action or axis to look up the image for
     UFUNCTION(BlueprintCallable, Category="InputImage")
-    virtual FName GetActionOrAxisName() const { return ActionOrAxisName; };
-
-    /// If BindingType is Key, get the key 
+    virtual FName GetActionOrAxisName() const { return ActionOrAxisName; }
+	
+	/// If BindingType is Key, get the key 
     UFUNCTION(BlueprintCallable, Category="InputImage")
     virtual FKey GetKey() const { return Key; }
 
@@ -123,16 +123,7 @@ public:
     virtual void BeginDestroy() override;
 
     virtual void SetVisibility(ESlateVisibility InVisibility) override;
-
-    // FTickableGameObject begin
-    virtual void Tick(float DeltaTime) override;
-    virtual TStatId GetStatId() const override;
-    virtual bool IsTickableWhenPaused() const override;
-    virtual bool IsTickableInEditor() const override;
-    virtual bool IsTickable() const override;
-    virtual ETickableTickType GetTickableTickType() const override;
-    // FTickableGameObject end
-
+	
     virtual void FinishDestroy() override;
 
 protected:
@@ -146,4 +137,7 @@ protected:
     UFUNCTION()
     void OnEnhancedInputMappingsChanged();
     
+	void OnSlatePaint();
+
+
 };

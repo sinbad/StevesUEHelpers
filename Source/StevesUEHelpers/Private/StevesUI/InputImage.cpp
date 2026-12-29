@@ -7,11 +7,79 @@
 #include "StevesUEHelpers.h"
 #include "Blueprint/WidgetTree.h"
 #include "InputAction.h"
+#include "Kismet/GameplayStatics.h"
+
+namespace
+{
+	class SInputImage
+		: public SImage
+	{
+
+	public:
+		TFunction<void()> OnPaintingCallback = []{};
+		
+		SLATE_BEGIN_ARGS( SInputImage )
+				: _Image( FCoreStyle::Get().GetDefaultBrush() )
+				  , _ColorAndOpacity( FLinearColor::White )
+				  , _FlipForRightToLeftFlowDirection( false )
+			{ }
+
+			/** Image resource */
+			SLATE_ATTRIBUTE(const FSlateBrush*, Image)
+
+			/** Color and opacity */
+			SLATE_ATTRIBUTE(FSlateColor, ColorAndOpacity)
+
+			/** When specified, ignore the brushes size and report the DesiredSizeOverride as the desired image size. */
+			SLATE_ATTRIBUTE(TOptional<FVector2D>, DesiredSizeOverride)
+
+			/** Flips the image if the localization's flow direction is RightToLeft */
+			SLATE_ARGUMENT( bool, FlipForRightToLeftFlowDirection )
+
+			/** Invoked when the mouse is pressed in the widget. */
+			SLATE_EVENT(FPointerEventHandler, OnMouseButtonDown)
+		SLATE_END_ARGS()
+
+		void Construct( const FArguments& InArgs )
+		{
+			SImage::FArguments BaseArgs;
+			BaseArgs._Image = InArgs._Image;
+			BaseArgs._ColorAndOpacity = InArgs._ColorAndOpacity;
+			BaseArgs._FlipForRightToLeftFlowDirection = InArgs._FlipForRightToLeftFlowDirection;
+			BaseArgs._DesiredSizeOverride = InArgs._DesiredSizeOverride;
+			BaseArgs._OnMouseButtonDown = InArgs._OnMouseButtonDown;
+		
+			SImage::Construct(BaseArgs);
+		}
+
+		virtual int32 OnPaint(const FPaintArgs& Args,
+			const FGeometry& AllottedGeometry,
+			const FSlateRect& MyCullingRect,
+			FSlateWindowElementList& OutDrawElements,
+			int32 LayerId,
+			const FWidgetStyle& InWidgetStyle,
+			bool bParentEnabled) const override
+		{
+			OnPaintingCallback();
+			return SImage::OnPaint(Args, AllottedGeometry, MyCullingRect, OutDrawElements, LayerId, InWidgetStyle, bParentEnabled);
+		}
+
+	};
+
+
+}
+
+
+
 
 TSharedRef<SWidget> UInputImage::RebuildWidget()
 {
-    auto Ret = Super::RebuildWidget();
+PRAGMA_DISABLE_DEPRECATION_WARNINGS
+	TSharedPtr<SInputImage> TheImage = SNew(SInputImage)
+			.FlipForRightToLeftFlowDirection(bFlipForRightToLeftFlowDirection);
+PRAGMA_ENABLE_DEPRECATION_WARNINGS
 
+	MyImage = TheImage;
     auto GS = GetStevesGameSubsystem(GetWorld());
     if (GS && !bSubbedToInputEvents)
     {
@@ -19,20 +87,14 @@ TSharedRef<SWidget> UInputImage::RebuildWidget()
         GS->OnInputModeChanged.AddUniqueDynamic(this, &UInputImage::OnInputModeChanged);
         GS->OnButtonInputModeChanged.AddUniqueDynamic(this, &UInputImage::OnInputModeChanged);
         GS->OnAxisInputModeChanged.AddUniqueDynamic(this, &UInputImage::OnInputModeChanged);
-    	if (InputAction)
-    	{
-    		// Enhanced input now has a mappings rebuilt hook which we can use (Since July 2022)
-    		if (UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetOwningLocalPlayer()))
-    		{
-    			Subsystem->ControlMappingsRebuiltDelegate.AddUniqueDynamic(this, &UInputImage::OnEnhancedInputMappingsChanged);
-    		}
-    	}
-
     }
-    
+	TheImage->OnPaintingCallback = [this]()
+	{
+		OnSlatePaint();	
+	};
     UpdateImage();
 
-    return Ret;
+    return MyImage.ToSharedRef();
 }
 
 void UInputImage::OnInputModeChanged(int ChangedPlayerIdx, EInputMode InputMode)
@@ -96,6 +158,13 @@ void UInputImage::SetFromAction(FName Name)
     BindingType = EInputBindingType::Action;
     ActionOrAxisName = Name;
     UpdateImage();
+	
+	// Enhanced input now has a mappings rebuilt hook which we can use (Since July 2022)
+	if (UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetOwningLocalPlayer()))
+	{
+		Subsystem->ControlMappingsRebuiltDelegate.RemoveAll(this);
+	}
+	
 }
 
 void UInputImage::SetFromAxis(FName Name)
@@ -103,6 +172,12 @@ void UInputImage::SetFromAxis(FName Name)
     BindingType = EInputBindingType::Axis;
     ActionOrAxisName = Name;
     UpdateImage();
+	
+	// Enhanced input now has a mappings rebuilt hook which we can use (Since July 2022)
+	if (UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetOwningLocalPlayer()))
+	{
+		Subsystem->ControlMappingsRebuiltDelegate.RemoveAll(this);
+	}
 }
 
 void UInputImage::SetFromKey(FKey K)
@@ -110,6 +185,13 @@ void UInputImage::SetFromKey(FKey K)
     BindingType = EInputBindingType::Key;
     Key = K;
     UpdateImage();
+	
+	// Enhanced input now has a mappings rebuilt hook which we can use (Since July 2022)
+	if (UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetOwningLocalPlayer()))
+	{
+		Subsystem->ControlMappingsRebuiltDelegate.RemoveAll(this);
+	}
+
 }
 
 void UInputImage::SetFromInputAction(UInputAction* Action)
@@ -117,6 +199,14 @@ void UInputImage::SetFromInputAction(UInputAction* Action)
     BindingType = EInputBindingType::EnhancedInputAction;
     InputAction = Action;
     UpdateImage();
+	
+	// Enhanced input now has a mappings rebuilt hook which we can use (Since July 2022)
+	// This callback deals with both mapping changes and user customisations
+	if (UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetOwningLocalPlayer()))
+	{
+		Subsystem->ControlMappingsRebuiltDelegate.AddUniqueDynamic(this, &UInputImage::OnEnhancedInputMappingsChanged);
+	}
+
 }
 
 void UInputImage::SetFromInputActionMapping(const FName& InMappingName)
@@ -125,6 +215,49 @@ void UInputImage::SetFromInputActionMapping(const FName& InMappingName)
 	InputAction.Reset();
 	MappingName = InMappingName;
 	UpdateImage();
+	
+	// Enhanced input now has a mappings rebuilt hook which we can use (Since July 2022)
+	// This callback deals with both mapping changes and user customisations
+	if (UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetOwningLocalPlayer()))
+	{
+		Subsystem->ControlMappingsRebuiltDelegate.AddUniqueDynamic(this, &UInputImage::OnEnhancedInputMappingsChanged);
+	}
+
+	
+}
+
+void UInputImage::OnSlatePaint()
+{
+	if (IsValid(this) && IsValid(GetOuter()))
+	{
+		// Assume paint at 60hz for the sake of argument
+		const float DeltaTime = UGameplayStatics::GetWorldDeltaSeconds(GetOwningPlayer());
+		if (bIsDirty)
+		{
+			if (DelayUpdate > 0)
+			{
+				DelayUpdate -= DeltaTime;
+				if (DelayUpdate <= 0)
+				{
+					UpdateImage();
+				}
+			}
+			else
+			{
+				UpdateImage();
+			}
+		}
+		else if (bAlwaysTick && DelayUpdate > 0)
+		{
+			// Count down to next auto-dirty
+			DelayUpdate -= DeltaTime;
+			if (DelayUpdate <= 0)
+			{
+				UpdateImage();
+			}
+		}
+	}
+
 }
 
 void UInputImage::UpdateImage()
@@ -174,27 +307,24 @@ void UInputImage::UpdateImage()
     }
     bIsDirty = false;
     DelayUpdate = 0;
+	
+	if (bAlwaysTick)
+	{
+		// Cycle the delay constantly and mark dirty again
+		DelayUpdate = UpdateDelay;
+	}
 }
 
 void UInputImage::MarkImageDirty()
 {
-    if (UpdateDelay > 0)
+    bIsDirty = true;
+
+	if (UpdateDelay > 0)
     {
-        bIsDirty = true;
         DelayUpdate = UpdateDelay;
-    }
-    else
-    {
-        UpdateImage();
     }
 }
 
-// Tickables
-// We need a tick rather than FTimer because timers won't run when game is paused, and UIs are useful while paused! 
-ETickableTickType UInputImage::GetTickableTickType() const
-{
-    return bAlwaysTick ? ETickableTickType::Always : ETickableTickType::Conditional;
-}
 
 void UInputImage::FinishDestroy()
 {
@@ -208,37 +338,5 @@ void UInputImage::FinishDestroy()
 	Super::FinishDestroy();
 }
 
-bool UInputImage::IsTickableWhenPaused() const
-{
-    // UIs need to update while game is paused
-    return true;
-}
-bool UInputImage::IsTickableInEditor() const
-{
-    return false;
-}
 
-bool UInputImage::IsTickable() const
-{
-    // Only need to tick while dirty
-    return bIsDirty;
-}
 
-void UInputImage::Tick(float DeltaTime)
-{
-	if (IsValid(this) && IsValid(GetOuter()))
-	{
-		DelayUpdate -= DeltaTime;
-		if (DelayUpdate <= 0)
-		{
-			UpdateImage();
-		}
-	}
-}
-
-TStatId UInputImage::GetStatId() const
-{
-    RETURN_QUICK_DECLARE_CYCLE_STAT( UInputImage, STATGROUP_Tickables );
-}
-
-// Tickables
