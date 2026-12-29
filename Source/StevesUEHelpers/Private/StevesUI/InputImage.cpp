@@ -247,15 +247,6 @@ void UInputImage::OnSlatePaint()
 				UpdateImage();
 			}
 		}
-		else if (bAlwaysTick && DelayUpdate > 0)
-		{
-			// Count down to next auto-dirty
-			DelayUpdate -= DeltaTime;
-			if (DelayUpdate <= 0)
-			{
-				UpdateImage();
-			}
-		}
 	}
 
 }
@@ -308,11 +299,6 @@ void UInputImage::UpdateImage()
     bIsDirty = false;
     DelayUpdate = 0;
 	
-	if (bAlwaysTick)
-	{
-		// Cycle the delay constantly and mark dirty again
-		DelayUpdate = UpdateDelay;
-	}
 }
 
 void UInputImage::MarkImageDirty()
