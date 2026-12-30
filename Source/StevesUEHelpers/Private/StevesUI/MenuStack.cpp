@@ -285,7 +285,7 @@ void UMenuStack::FirstMenuOpened()
 
 	if (!IsInViewport() && bAutoAddToViewport)
 	{
-		AddToViewport();
+		AddSelfToViewport();
 	}
 }
 
@@ -318,6 +318,11 @@ UMenuBase* UMenuStack::GetPreviousMenu() const
 		return Menus.Last(1);
 	}
 	return nullptr;
+}
+
+void UMenuStack::AddSelfToViewport()
+{
+	AddToViewport(ViewportZOrder);
 }
 
 UMenuStack::UMenuStack():

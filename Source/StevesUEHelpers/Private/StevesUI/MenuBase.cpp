@@ -107,7 +107,14 @@ void UMenuBase::Open(bool bIsRegain)
     if (ParentStack.IsValid() && bEmbedInParentContainer && bHideWhenSuperceded)
         EmbedInParent();
     else
-        AddToViewport();
+    {
+	    int ZOrder = 0;
+    	if (ParentStack.IsValid())
+    	{
+    		ZOrder = ParentStack->ViewportZOrder;
+    	}
+        AddToViewport(ZOrder);
+    }
     SetVisibility(bBlockClicks ? ESlateVisibility::Visible : ESlateVisibility::SelfHitTestInvisible);
 
     auto PC = GetOwningPlayer();    

@@ -75,7 +75,10 @@ public:
 	/// Whether to automatically remove this stack from the viewport when the last menu is removed
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Viewport")
 	bool bAutoRemoveFromViewport = true;
-	
+	/// The Zorder which this stack should be added to the viewport at when auto-added or calling AddSelfToViewport
+	/// IMPORTANT: this is ignored when using AddToViewport(int ZOrder), use AddSelfToViewport instead (we can't override AddToViewport)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Viewport")
+	int ViewportZOrder = 0;
 	/// This property will bind to a blueprint variable of the same name to contain the actual menu content
     /// If not set, or the UiMenuBase is set to not use this container, levels are added independently to viewport
     /// Use a NamedSlot for this most of the time, it gives you the most layout flexibility.
@@ -157,6 +160,11 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Menu")
 	UMenuBase* GetPreviousMenu() const;
 
+	/// Operates like calling AddToViewport but with ZOrder set from properties
+	UFUNCTION(BlueprintCallable, Category="Menu")
+	void AddSelfToViewport();
+	
+	
     UMenuStack();
 
     
